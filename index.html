@@ -2,10 +2,365 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <title>AYO Testseite</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>J.A.R.V.I.S.</title>
+  <style>
+    :root {
+      --core: #4fd8ff;
+      --core-dim: #1a7ea8;
+      --bg: #05070a;
+      --panel: #0b1118;
+      --panel-border: #16344a;
+      --text: #d9f4ff;
+      --text-dim: #6f97a8;
+      --accent-warn: #ff5a5a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(ellipse at center, #0a1420 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 12px 0 20px;
+      flex-shrink: 0;
+    }
+    .reactor {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+    }
+    .reactor svg { width: 100%; height: 100%; }
+    .reactor .ring {
+      fill: none;
+      stroke: var(--core);
+      stroke-width: 2;
+      opacity: 0.55;
+      transform-origin: 50% 50%;
+      animation: spin 6s linear infinite;
+      filter: drop-shadow(0 0 4px var(--core));
+    }
+    .reactor .ring2 {
+      animation-direction: reverse;
+      animation-duration: 9s;
+      opacity: 0.35;
+    }
+    .reactor .core {
+      fill: var(--core);
+      filter: drop-shadow(0 0 10px var(--core)) drop-shadow(0 0 20px var(--core));
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    .app.busy .reactor .core { animation-duration: 0.8s; }
+    .app.busy .reactor .ring { animation-duration: 1.5s; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.7; r: 10; }
+      50% { opacity: 1; r: 13; }
+    }
+    h1 {
+      font-size: 1.4rem;
+      letter-spacing: 0.35em;
+      margin: 0;
+      font-weight: 300;
+      color: var(--core);
+      text-shadow: 0 0 12px rgba(79,216,255,0.6);
+    }
+    .status {
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+    .header-text { display: flex; flex-direction: column; }
+
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 8px 4px 16px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--core-dim) transparent;
+    }
+    .chat::-webkit-scrollbar { width: 6px; }
+    .chat::-webkit-scrollbar-thumb { background: var(--core-dim); border-radius: 3px; }
+
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      line-height: 1.45;
+      font-size: 0.94rem;
+      white-space: pre-wrap;
+      animation: fadeIn 0.25s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(79,216,255,0.12);
+      border: 1px solid rgba(79,216,255,0.35);
+      color: var(--text);
+      border-bottom-right-radius: 2px;
+    }
+    .msg.jarvis {
+      align-self: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-bottom-left-radius: 2px;
+    }
+    .msg.system {
+      align-self: center;
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      border: none;
+      background: none;
+      text-align: center;
+    }
+    .msg.error {
+      align-self: flex-start;
+      color: var(--accent-warn);
+      border: 1px solid rgba(255,90,90,0.4);
+      background: rgba(255,90,90,0.08);
+    }
+
+    .typing { display: inline-flex; gap: 4px; align-items: center; }
+    .typing span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--core);
+      animation: blink 1.2s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 8px;
+    }
+    input[type="text"]::placeholder { color: var(--text-dim); }
+    button {
+      border: 1px solid var(--panel-border);
+      background: rgba(79,216,255,0.06);
+      color: var(--core);
+      border-radius: 10px;
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: background 0.15s, box-shadow 0.15s;
+      flex-shrink: 0;
+    }
+    button:hover { background: rgba(79,216,255,0.16); }
+    button:active { background: rgba(79,216,255,0.28); }
+    button.active {
+      background: rgba(79,216,255,0.3);
+      box-shadow: 0 0 12px rgba(79,216,255,0.6);
+    }
+    button.muted { color: var(--text-dim); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .hint {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+  </style>
 </head>
 <body>
-  <h1>AYO läuft, Löwe! 🦁</h1>
-  <p>Dies ist deine erste gehostete Website mit Vercel. Ab jetzt bauen wir auf!</p>
+  <div class="app" id="app">
+    <header>
+      <div class="reactor">
+        <svg viewBox="0 0 100 100">
+          <circle class="ring" cx="50" cy="50" r="42"></circle>
+          <circle class="ring ring2" cx="50" cy="50" r="32"></circle>
+          <circle class="core" cx="50" cy="50" r="10"></circle>
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1>J.A.R.V.I.S.</h1>
+        <div class="status" id="status">Systeme bereit</div>
+      </div>
+    </header>
+
+    <div class="chat" id="chat">
+      <div class="msg system">Guten Tag. Sprich mit mir oder tippe eine Nachricht.</div>
+    </div>
+
+    <form id="form">
+      <button type="button" id="micBtn" title="Spracheingabe">🎤</button>
+      <input type="text" id="input" placeholder="Nachricht an JARVIS…" autocomplete="off">
+      <button type="button" id="muteBtn" title="Sprachausgabe stumm/laut">🔊</button>
+      <button type="submit" id="sendBtn" title="Senden">➤</button>
+    </form>
+    <div class="hint">Spracheingabe funktioniert am besten in Chrome/Edge.</div>
+  </div>
+
+  <script>
+    const app = document.getElementById('app');
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const micBtn = document.getElementById('micBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const status = document.getElementById('status');
+
+    let history = [];
+    let muted = false;
+    let recognition = null;
+    let listening = false;
+
+    function addMessage(role, text) {
+      const el = document.createElement('div');
+      el.className = 'msg ' + role;
+      el.textContent = text;
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
+      return el;
+    }
+
+    function addTyping() {
+      const el = document.createElement('div');
+      el.className = 'msg jarvis';
+      el.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
+      return el;
+    }
+
+    function speak(text) {
+      if (muted || !('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'de-DE';
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function sendMessage(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+
+      addMessage('user', trimmed);
+      input.value = '';
+      sendBtn.disabled = true;
+      app.classList.add('busy');
+      status.textContent = 'Verarbeite Anfrage…';
+      const typingEl = addTyping();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ message: trimmed, history }),
+        });
+        const data = await res.json();
+        typingEl.remove();
+
+        if (!res.ok) {
+          addMessage('error', data.error || 'Unbekannter Fehler.');
+          status.textContent = 'Fehler aufgetreten';
+        } else {
+          addMessage('jarvis', data.reply);
+          speak(data.reply);
+          history.push({ role: 'user', content: trimmed });
+          history.push({ role: 'assistant', content: data.reply });
+          status.textContent = 'Systeme bereit';
+        }
+      } catch (err) {
+        typingEl.remove();
+        addMessage('error', 'Verbindung zum Server fehlgeschlagen.');
+        status.textContent = 'Verbindungsfehler';
+      } finally {
+        sendBtn.disabled = false;
+        app.classList.remove('busy');
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendMessage(input.value);
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'de-DE';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.addEventListener('result', (e) => {
+        const transcript = e.results[0][0].transcript;
+        sendMessage(transcript);
+      });
+      recognition.addEventListener('end', () => {
+        listening = false;
+        micBtn.classList.remove('active');
+        if (status.textContent === 'Höre zu…') status.textContent = 'Systeme bereit';
+      });
+      recognition.addEventListener('error', () => {
+        listening = false;
+        micBtn.classList.remove('active');
+        status.textContent = 'Spracheingabe fehlgeschlagen';
+      });
+
+      micBtn.addEventListener('click', () => {
+        if (listening) {
+          recognition.stop();
+          return;
+        }
+        listening = true;
+        micBtn.classList.add('active');
+        status.textContent = 'Höre zu…';
+        recognition.start();
+      });
+    } else {
+      micBtn.disabled = true;
+      micBtn.title = 'Spracheingabe wird von diesem Browser nicht unterstützt';
+    }
+
+    muteBtn.addEventListener('click', () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+      muteBtn.classList.toggle('muted', muted);
+      if (muted) window.speechSynthesis?.cancel();
+    });
+  </script>
 </body>
 </html>
